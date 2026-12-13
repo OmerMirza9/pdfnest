@@ -25,7 +25,7 @@
 {"@context":"https://schema.org","@type":"HowTo","name":"How to convert Word to PDF","totalTime":"PT1M","step":[
 {"@type":"HowToStep","name":"Add your Word file","text":"Open the Word to PDF tool and drop in your .docx file. It is processed in your browser and never uploaded."},
 {"@type":"HowToStep","name":"Convert","text":"Click Convert to PDF. PDFNest reads the document and renders a clean, print-ready page."},
-{"@type":"HowToStep","name":"Save as PDF","text":"When the print dialog opens, choose Save as PDF as the destination and save your file."}
+{"@type":"HowToStep","name":"Download","text":"Your PDF downloads straight away with real, selectable text. For pixel-exact styling you can also print it and choose Save as PDF."}
 ]}
 </script>
 <script type="application/ld+json">
@@ -33,7 +33,7 @@
 </script>
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
-{"@type":"Question","name":"How do I convert a Word document to PDF for free?","acceptedAnswer":{"@type":"Answer","text":"Open the Word to PDF tool, drop in your .docx file and click Convert to PDF. PDFNest reads the document in your browser and opens a print dialog where you choose Save as PDF. Nothing is uploaded and there is no watermark."}},
+{"@type":"Question","name":"How do I convert a Word document to PDF for free?","acceptedAnswer":{"@type":"Answer","text":"Open the Word to PDF tool, drop in your .docx file and click Convert to PDF. PDFNest reads the document in your browser and downloads a real PDF straight away. Nothing is uploaded and there is no watermark."}},
 {"@type":"Question","name":"Does converting Word to PDF upload my document?","acceptedAnswer":{"@type":"Answer","text":"No. The .docx is read and rendered entirely in your browser, so your document never leaves your device."}},
 {"@type":"Question","name":"Will my formatting be kept?","acceptedAnswer":{"@type":"Answer","text":"Headings, paragraphs, bold and italic text, lists, tables and embedded images are preserved. Very advanced Word layout features (complex columns, text boxes, footnotes) may be simplified."}},
 {"@type":"Question","name":"Do I need Microsoft Word or Office?","acceptedAnswer":{"@type":"Answer","text":"No. This tool runs entirely in your web browser with no Microsoft Office, no account and no Adobe Acrobat required."}},
@@ -72,7 +72,7 @@
     <div class="progress" id="prog"><div class="progress__bar" id="bar"></div></div>
     <div class="status" id="status"></div>
     <div class="result" id="result"></div>
-    <p class="center" style="margin-top:14px"><span class="hint" style="display:inline-block">When the print dialog opens, choose <strong>“Save as PDF”</strong> as the destination.</span></p>
+    <p class="center" style="margin-top:14px"><span class="hint" style="display:inline-block">Your PDF downloads directly, with real, selectable text. For pixel-exact styling, a “Print → Save as PDF” option appears after converting.</span></p>
     <p class="center" style="margin-top:10px"><span class="privacy-note">🔒 Files never leave your device</span></p>
   </div>
 </section>
@@ -83,7 +83,7 @@
     <div class="steps" style="margin-top:30px">
       <div class="step"><div class="step__num">1</div><h3>Add your .docx</h3><p>Drop your Word document into the box above — it stays on your device.</p></div>
       <div class="step"><div class="step__num">2</div><h3>Convert</h3><p>Click Convert to PDF and PDFNest renders a clean, print-ready page.</p></div>
-      <div class="step"><div class="step__num">3</div><h3>Save as PDF</h3><p>In the print dialog, pick “Save as PDF” and download your file.</p></div>
+      <div class="step"><div class="step__num">3</div><h3>Download</h3><p>Your PDF downloads straight away — no print dialog.</p></div>
     </div>
   </div>
 </section>
@@ -102,7 +102,7 @@
   <div class="container">
     <div class="center"><h2>Word to PDF — FAQ</h2></div>
     <div class="faq" style="margin-top:24px">
-      <details open><summary>How do I convert a Word document to PDF for free?</summary><p>Drop your .docx in above and click Convert to PDF. PDFNest reads it in your browser and opens a print dialog — choose “Save as PDF”. Nothing is uploaded and no watermark is added.</p></details>
+      <details open><summary>How do I convert a Word document to PDF for free?</summary><p>Drop your .docx in above and click Convert to PDF. PDFNest reads it in your browser and downloads a real PDF straight away. Nothing is uploaded and no watermark is added.</p></details>
       <details><summary>Does it upload my document?</summary><p>No — the .docx is read and rendered entirely in your browser, so it never leaves your device.</p></details>
       <details><summary>Will my formatting be kept?</summary><p>Headings, lists, tables, images and basic text styling are preserved. Very advanced layout features may be simplified.</p></details>
       <details><summary>Do I need Microsoft Word or Office?</summary><p>No. It runs entirely in your browser — no Office, no account, no Adobe.</p></details>
@@ -132,7 +132,7 @@
 <div id="site-footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/mammoth/1.6.0/mammoth.browser.min.js" defer></script>
-<script src="../assets/js/pdf-tools.js?v=20260625"></script>
+<script src="../assets/js/pdf-tools.js?v=20261213"></script>
 <script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
@@ -179,9 +179,9 @@
       PN.progress(prog, bar, 100); PN.status(statusEl, "");
       PN.showResult(result,
         '<div class="result__check"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>' +
-        '<h3>Your document is ready</h3><p>Click below, then choose <strong>“Save as PDF”</strong> in the print dialog.</p>' +
+        '<h3>Your document is ready</h3><p>Click below — your PDF downloads straight away, with real, selectable text.</p>' +
         '<button class="btn btn--accent btn--lg" id="dl">Download PDF</button>');
-      document.getElementById("dl").onclick = function () { PN.printHtmlAsPdf(doc, { format: "a4", margin: 16 }); };
+      document.getElementById("dl").onclick = function () { PN.savePdf(doc, { format: "a4", margin: 16, filename: "word-to-pdf-pdfnest.pdf", statusEl: statusEl }); };
       setTimeout(function () { PN.progress(prog, bar, null); }, 800);
     } catch (e) {
       console.error(e);

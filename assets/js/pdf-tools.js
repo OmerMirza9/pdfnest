@@ -298,5 +298,110 @@
     }).catch(function () { return false; });
   };
 
+  /* -- Direct PDF download from HTML (real text, no print dialog) ----------
+     pdfmake + html-to-pdfmake are loaded on first use. The bundled font
+     (Roboto) covers Latin, Greek and Cyrillic; other scripts fall back to the
+     browser's print-to-PDF, which can use the system's fonts. */
+  var LIBS = {
+    pdfmake: "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/pdfmake.min.js",
+    vfs: "https://cdnjs.cloudflare.com/ajax/libs/pdfmake/0.2.10/vfs_fonts.min.js",
+    h2p: "https://cdn.jsdelivr.net/npm/html-to-pdfmake@2.6.2/browser.js"
+  };
+  PN.loadScript = function (src) {
+    return new Promise(function (resolve, reject) {
+      var s = document.createElement("script"); s.src = src; s.async = true;
+      s.onload = resolve; s.onerror = function () { reject(new Error("Could not load " + src)); };
+      document.head.appendChild(s);
+    });
+  };
+  var PAGE = { a4: [595.28, 841.89], letter: [612, 792] };
+  var UNSUPPORTED_SCRIPT = /[֐-ࣿऀ-෿฀-࿿ᄀ-ᇿ⺀-鿿가-힯豈-﫿ﹰ-﻿]/;
+
+  function fitNodes(node, avail) {
+    if (Array.isArray(node)) {
+      for (var i = 0; i < node.length; i++) { var r = fitNodes(node[i], avail); if (r === null) { node.splice(i, 1); i--; } else node[i] = r; }
+      return node;
+    }
+    if (!node || typeof node !== "object") return node;
+    delete node.font;
+    if (node.image) {
+      if (!/^data:image\/(png|jpe?g);/i.test(node.image)) return { text: node.alt ? "[" + node.alt + "]" : "", italics: true, color: "#777777" };
+      delete node.height; if (!node.width || node.width > avail) { delete node.width; node.fit = [avail, 700]; }
+    }
+    if (node.table && node.table.body) {
+      var first = node.table.body[0] || [], cols = 0;
+      first.forEach(function (c) { cols += (c && c.colSpan) || 1; });
+      if (cols) node.table.widths = Array(cols).fill("*");
+      if (cols > 6) node.fontSize = cols > 10 ? 6.5 : 8;
+      node.table.body.forEach(function (row) { row.forEach(function (cell) { fitNodes(cell, avail / Math.max(cols, 1)); }); });
+    }
+    ["stack", "columns", "ul", "ol", "text"].forEach(function (k) { if (Array.isArray(node[k])) fitNodes(node[k], avail); });
+    return node;
+  }
+
+  PN.htmlToPdfBytes = async function (html, opts) {
+    opts = opts || {};
+    if (!window.pdfMake) await PN.loadScript(LIBS.pdfmake);
+    if (!window.pdfMake.vfs || !Object.keys(window.pdfMake.vfs).length) await PN.loadScript(LIBS.vfs);
+    if (!window.htmlToPdfmake) await PN.loadScript(LIBS.h2p);
+    var dom = new DOMParser().parseFromString(html, "text/html");
+    var title = (opts.title || (dom.title || "")).trim();
+    Array.prototype.forEach.call(dom.querySelectorAll("script,style,link,meta,title,noscript,iframe,object,embed,svg"), function (e) { e.remove(); });
+    // ids must be unique for pdfmake (SheetJS repeats them per sheet); only the bundled font is available
+    Array.prototype.forEach.call(dom.querySelectorAll("[id]"), function (e) { e.removeAttribute("id"); });
+    var land = opts.orientation === "landscape", size = PAGE[(opts.format || "a4").toLowerCase()] || PAGE.a4;
+    var m = Math.max(14, (parseFloat(opts.margin) || 0) * 2.835);
+    var avail = (land ? size[1] : size[0]) - 2 * m;
+    var content = fitNodes(window.htmlToPdfmake(dom.body ? dom.body.innerHTML : html, { window: window, removeExtraBlanks: true, ignoreStyles: ["font-family"] }), avail);
+    var dd = {
+      pageSize: (opts.format || "a4").toUpperCase(), pageOrientation: land ? "landscape" : "portrait",
+      pageMargins: [m, m, m, m], content: content,
+      defaultStyle: { fontSize: 10.5, lineHeight: 1.2 },
+      info: { title: title || "Document", creator: "PDFNest", producer: "PDFNest" }
+    };
+    // pdfmake reports some failures as unhandled promise rejections rather than
+    // throwing; catch those (and stalls) so the caller can fall back to print.
+    return new Promise(function (resolve, reject) {
+      var settled = false;
+      function finish(err, val) {
+        if (settled) return; settled = true; clearTimeout(timer); window.removeEventListener("unhandledrejection", onRej);
+        if (err) reject(err); else resolve(val);
+      }
+      function onRej(ev) { ev.preventDefault(); finish(ev.reason instanceof Error ? ev.reason : new Error(String(ev.reason))); }
+      var timer = setTimeout(function () { finish(new Error("PDF build timed out")); }, 45000);
+      window.addEventListener("unhandledrejection", onRej);
+      try { window.pdfMake.createPdf(dd).getBuffer(function (buf) { finish(null, new Uint8Array(buf)); }); } catch (e) { finish(e); }
+    });
+  };
+
+  // Notice under the status line offering the print route (exact CSS / other scripts)
+  PN.pdfNotice = function (html, opts, msg) {
+    var anchor = opts.statusEl || document.body, el = document.getElementById("pn-pdf-notice");
+    if (!el) { el = document.createElement("div"); el.id = "pn-pdf-notice"; el.className = "hint"; el.style.cssText = "text-align:center;margin-top:8px"; }
+    anchor.insertAdjacentElement(anchor === document.body ? "beforeend" : "afterend", el);
+    el.innerHTML = msg + ' <button type="button" class="btn btn--ghost" style="padding:4px 12px;font-size:.85rem;margin-left:6px">Print → Save as PDF instead</button>';
+    el.querySelector("button").onclick = function () { PN.printHtmlAsPdf(html, opts); };
+  };
+
+  PN.savePdf = async function (html, opts) {
+    opts = opts || {};
+    var text = (new DOMParser().parseFromString(html, "text/html").body || {}).textContent || "";
+    if (UNSUPPORTED_SCRIPT.test(text)) {
+      PN.pdfNotice(html, opts, "This document uses a script the quick PDF font can’t display, so use your browser’s print dialog and choose “Save as PDF”.");
+      PN.printHtmlAsPdf(html, opts);
+      return { ok: false, method: "print" };
+    }
+    try {
+      var bytes = await PN.htmlToPdfBytes(html, opts);
+      PN.downloadBytes(bytes, opts.filename || "document-pdfnest.pdf", "application/pdf");
+      PN.pdfNotice(html, opts, "PDF downloaded" + (opts.simplified ? " with a simplified layout." : ".") + " Need pixel-exact styling?");
+      return { ok: true, method: "download", bytes: bytes };
+    } catch (e) {
+      console.error(e);
+      PN.pdfNotice(html, opts, "The PDF couldn’t be built directly in this browser.");
+      return { ok: false, method: "error" };
+    }
+  };
+
   window.PN = PN;
 })();

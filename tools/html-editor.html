@@ -49,7 +49,7 @@
       <button class="btn btn--accent" id="pdf">Export to PDF</button>
       <input type="file" id="file" accept=".html,text/html" class="hidden">
     </div>
-    <p class="center" style="margin-top:4px;color:var(--muted);font-size:.85rem">“Export to PDF” opens a print dialog — pick <strong>Save as PDF</strong> as the destination.</p>
+    <p class="center" style="margin-top:4px;color:var(--muted);font-size:.85rem">Your PDF downloads directly, with real, selectable text. For pixel-exact styling, a “Print → Save as PDF” option appears after converting.</p>
     <div class="status" id="status"></div>
     <p class="center" style="margin-top:14px"><span class="privacy-note">🔒 Your code never leaves your device</span></p>
   </div>
@@ -115,7 +115,7 @@
 
 <div id="site-footer"></div>
 
-<script src="../assets/js/pdf-tools.js?v=20260625"></script>
+<script src="../assets/js/pdf-tools.js?v=20261213"></script>
 <script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
@@ -143,8 +143,9 @@
 
   document.getElementById("pdf").addEventListener("click", function(){
     if(!code.value.trim()){ PN.status(statusEl,"Nothing to export yet.",true); return; }
-    PN.status(statusEl,"Opening the print dialog — choose “Save as PDF” as the destination.");
-    PN.printHtmlAsPdf(code.value, { margin:10, format:"a4", orientation:"portrait" });
+    PN.status(statusEl,"Building your PDF…");
+    PN.savePdf(code.value, { margin:10, format:"a4", orientation:"portrait", statusEl: statusEl, simplified: true, filename: "html-editor-pdfnest.pdf" })
+      .then(function (r) { if (r.method === "download") PN.status(statusEl, "Your PDF has downloaded."); });
   });
 })();
 </script>

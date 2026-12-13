@@ -57,7 +57,7 @@
     </div>
 
     <div class="action-bar"><button class="btn btn--accent btn--lg" id="go">Download PDF</button></div>
-    <p class="center" style="margin-top:8px;color:var(--muted);font-size:.85rem">A print dialog opens — pick <strong>Save as PDF</strong> as the destination.</p>
+    <p class="center" style="margin-top:8px;color:var(--muted);font-size:.85rem">Your PDF downloads directly, with real, selectable text. For pixel-exact styling, a “Print → Save as PDF” option appears after converting.</p>
     <div class="status" id="status"></div>
     <p class="center" style="margin-top:14px"><span class="privacy-note">🔒 Everything runs in your browser</span></p>
   </div>
@@ -122,7 +122,7 @@
 <div id="site-footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/marked/4.3.0/marked.min.js"></script>
-<script src="../assets/js/pdf-tools.js?v=20260625"></script>
+<script src="../assets/js/pdf-tools.js?v=20261213"></script>
 <script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
@@ -151,12 +151,12 @@
   go.addEventListener("click", function(){
     if(!code.value.trim()){ PN.status(statusEl,"Add some Markdown first.",true); return; }
     if(!window.marked){ PN.status(statusEl,"Engine still loading — try again in a moment.",true); return; }
-    PN.status(statusEl,"Opening the print dialog — choose “Save as PDF”.");
-    PN.printHtmlAsPdf(toHtml(), {
+    PN.status(statusEl,"Building your PDF…");
+    PN.savePdf(toHtml(), { statusEl: statusEl, filename: "markdown-to-pdf-pdfnest.pdf",
       margin: parseFloat(document.getElementById("margin").value)||0,
       format: document.getElementById("size").value,
       orientation: "portrait"
-    });
+    }).then(function (r) { if (r.method === "download") PN.status(statusEl, "Your PDF has downloaded."); });
   });
 })();
 </script>

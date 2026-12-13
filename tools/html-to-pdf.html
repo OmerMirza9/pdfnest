@@ -59,7 +59,7 @@
     </div>
 
     <div class="action-bar"><button class="btn btn--accent btn--lg" id="go">Download PDF</button></div>
-    <p class="center" style="margin-top:8px;color:var(--muted);font-size:.85rem">A print dialog opens — pick <strong>Save as PDF</strong> (or “Microsoft Print to PDF”) as the destination.</p>
+    <p class="center" style="margin-top:8px;color:var(--muted);font-size:.85rem">Your PDF downloads directly, with real, selectable text. For pixel-exact styling, a “Print → Save as PDF” option appears after converting.</p>
     <div class="status" id="status"></div>
     <p class="center" style="margin-top:14px"><span class="privacy-note">🔒 Everything runs in your browser</span></p>
   </div>
@@ -125,7 +125,7 @@
 
 <div id="site-footer"></div>
 
-<script src="../assets/js/pdf-tools.js?v=20260712"></script>
+<script src="../assets/js/pdf-tools.js?v=20261213"></script>
 <script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
@@ -175,13 +175,14 @@
     if(!code.value.trim()){ PN.status(statusEl,"Add some HTML first.",true); return; }
     go.disabled = true;
     PN.status(statusEl,"Preparing your document" + (code.value.length > BIG ? " — large HTML can take a few seconds…" : "…"));
-    var ok = await PN.printHtmlAsPdf(code.value, {
+    var res = await PN.savePdf(code.value, { statusEl: statusEl, simplified: true, filename: "html-to-pdf-pdfnest.pdf",
       margin: parseFloat(document.getElementById("margin").value)||0,
       format: document.getElementById("size").value,
       orientation: document.getElementById("orient").value
     });
     go.disabled = false;
-    if (ok) PN.status(statusEl,"Print dialog opened — choose “Save as PDF” as the destination.");
+    if (res.method === "download") PN.status(statusEl,"Your PDF has downloaded.");
+    else if (res.method === "print") PN.status(statusEl,"Print dialog opened — choose “Save as PDF” as the destination.");
     else PN.status(statusEl,"The document could not be prepared. Check the HTML for errors and try again.",true);
   });
 })();

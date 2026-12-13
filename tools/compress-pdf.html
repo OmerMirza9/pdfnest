@@ -39,6 +39,14 @@
     <ul class="file-list" id="list"></ul>
 
     <div class="options hidden" id="opts">
+      <h3>Compression mode</h3>
+      <div class="field">
+        <div class="radio-row">
+          <label class="radio-card active"><input type="radio" name="mode" value="text" checked>Keep text<br><small style="color:var(--muted)">Shrinks images only — text, links &amp; fonts untouched</small></label>
+          <label class="radio-card"><input type="radio" name="mode" value="raster">Maximum<br><small style="color:var(--muted)">Rebuilds pages as images — best for scans</small></label>
+        </div>
+        <div class="hint" id="modeHint"></div>
+      </div>
       <h3>Compression level</h3>
       <div class="field">
         <div class="radio-row">
@@ -47,7 +55,7 @@
           <label class="radio-card"><input type="radio" name="level" value="strong">Strong<br><small style="color:var(--muted)">Smallest size</small></label>
         </div>
       </div>
-      <div class="field hint">This tool works best on scanned or image-heavy PDFs. Pages are rebuilt as optimised images, so selectable text becomes part of the image.</div>
+      <div class="field hint"><strong>Keep text</strong> re-compresses the photos and scanned images inside your PDF and leaves everything else exactly as it was. <strong>Maximum</strong> rebuilds every page as an image — the smallest result for scans, but text is no longer selectable.</div>
     </div>
 
     <div class="action-bar"><button class="btn btn--accent btn--lg" id="go" disabled>Compress PDF</button></div>
@@ -82,7 +90,7 @@
     <div class="center"><h2>Compress PDF — FAQ</h2></div>
     <div class="faq" style="margin-top:24px">
       <details open><summary>How much smaller will my PDF get?</summary><p>It depends on the file. Scanned and image-heavy PDFs often shrink a lot; PDFs that are already mostly text may only shrink a little.</p></details>
-      <details><summary>Will the text still be selectable?</summary><p>This compressor rebuilds pages as images, so text becomes part of the image. If you need selectable text, use a lighter level or a different tool.</p></details>
+      <details><summary>Will the text still be selectable?</summary><p>Yes, in Keep text mode — only the images inside the PDF are re-compressed, so text, links and fonts stay exactly as they were. Maximum mode rebuilds pages as images for the smallest scans, and text then becomes part of the image.</p></details>
       <details><summary>Is my file uploaded?</summary><p>No. Compression runs entirely in your browser and your file is never uploaded.</p></details>
     </div>
   </div>
@@ -117,7 +125,7 @@
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"FAQPage","mainEntity":[
 {"@type":"Question","name":"How much smaller will my PDF get?","acceptedAnswer":{"@type":"Answer","text":"It depends on the file. Scanned and image-heavy PDFs often shrink a lot; PDFs that are already mostly text may shrink only a little."}},
-{"@type":"Question","name":"Will the text still be selectable?","acceptedAnswer":{"@type":"Answer","text":"This compressor rebuilds pages as images, so text becomes part of the image. For selectable text, use a lighter level or a different tool."}},
+{"@type":"Question","name":"Will the text still be selectable?","acceptedAnswer":{"@type":"Answer","text":"Yes, in Keep text mode: only the images inside the PDF are re-compressed, so text, links and fonts stay as they were. Maximum mode rebuilds pages as images for the smallest scans, and text then becomes part of the image."}},
 {"@type":"Question","name":"Is my file uploaded?","acceptedAnswer":{"@type":"Answer","text":"No. Compression runs entirely in your browser and your file is never uploaded."}}
 ]}
 </script>
@@ -126,7 +134,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
-<script src="../assets/js/pdf-tools.js?v=20260625"></script>
+<script src="../assets/js/pdf-tools.js?v=20261213"></script>
 <script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
@@ -144,11 +152,99 @@
     strong:      { scale: 1.0, quality: 0.5 }
   };
 
-  document.querySelectorAll('input[name=level]').forEach(function (r) {
-    r.addEventListener("change", function () {
-      document.querySelectorAll('input[name=level]').forEach(function (x) { x.closest(".radio-card").classList.toggle("active", x.checked); });
+  ["level", "mode"].forEach(function (nm) {
+    document.querySelectorAll('input[name=' + nm + ']').forEach(function (r) {
+      r.addEventListener("change", function () {
+        document.querySelectorAll('input[name=' + nm + ']').forEach(function (x) { x.closest(".radio-card").classList.toggle("active", x.checked); });
+      });
     });
   });
+  function setMode(v) { var r = document.querySelector('input[name=mode][value="' + v + '"]'); if (r) { r.checked = true; r.dispatchEvent(new Event("change")); } }
+
+  // "Keep text" mode: re-encode only the raster images inside the PDF; text, fonts,
+  // vectors, links and structure are left untouched. Images that can't be decoded
+  // safely (masks, colour keys, CMYK, predictor-encoded data) are skipped.
+  var IMG_LEVELS = { light: { max: 2400, q: 0.82 }, recommended: { max: 1600, q: 0.7 }, strong: { max: 1100, q: 0.55 } };
+  function num(o) { return o && typeof o.asNumber === "function" ? o.asNumber() : 0; }
+  function components(doc, cs) {
+    var L = PDFLib;
+    if (cs instanceof L.PDFRef) cs = doc.context.lookup(cs);
+    if (cs === L.PDFName.of("DeviceRGB")) return 3;
+    if (cs === L.PDFName.of("DeviceGray")) return 1;
+    if (cs instanceof L.PDFArray && cs.get(0) === L.PDFName.of("ICCBased")) {
+      var st = doc.context.lookup(cs.get(1)), n = st && st.dict ? num(st.dict.lookup(L.PDFName.of("N"))) : 0;
+      return n === 1 || n === 3 ? n : 0;
+    }
+    return 0;
+  }
+  var UNWRAP = []; // filled with PDFName objects once pdf-lib has loaded
+  function decodeWith(obj, list) {
+    var L = PDFLib, dd = obj.dict.clone(obj.dict.context);
+    dd.set(L.PDFName.of("Filter"), list.length === 1 ? list[0] : obj.dict.context.obj(list));
+    dd.delete(L.PDFName.of("DecodeParms"));
+    return L.decodePDFRawStream(L.PDFRawStream.of(dd, obj.contents)).decode();
+  }
+  async function shrinkImages(bytesIn, lv) {
+    UNWRAP = ["FlateDecode", "ASCII85Decode", "ASCIIHexDecode", "LZWDecode", "RunLengthDecode"].map(function (n) { return PDFLib.PDFName.of(n); });
+    var L = PDFLib, N = function (n) { return L.PDFName.of(n); };
+    var doc = await L.PDFDocument.load(bytesIn, { ignoreEncryption: true, updateMetadata: false });
+    var objs = doc.context.enumerateIndirectObjects(), done = 0;
+    for (var i = 0; i < objs.length; i++) {
+      var ref = objs[i][0], obj = objs[i][1];
+      if (!(obj instanceof L.PDFRawStream)) continue;
+      var d = obj.dict;
+      if (d.lookup(N("Subtype")) !== N("Image") || d.lookup(N("ImageMask")) || d.lookup(N("Decode")) || d.lookup(N("Mask")) instanceof L.PDFArray) continue;
+      var w = num(d.lookup(N("Width"))), h = num(d.lookup(N("Height")));
+      if (!w || !h || w * h < 160000 || num(d.lookup(N("BitsPerComponent"))) !== 8) continue;
+      var comps = components(doc, d.get(N("ColorSpace"))); if (!comps) continue;
+      // Filters may be chained, e.g. [/ASCII85Decode /DCTDecode]: unwrap the outer encodings
+      var fl = d.lookup(N("Filter")), filters = [];
+      if (fl instanceof L.PDFArray) { for (var fi = 0; fi < fl.size(); fi++) filters.push(fl.lookup(fi)); } else if (fl) filters.push(fl);
+      var parms = d.lookup(N("DecodeParms")), hasParms = false;
+      if (parms instanceof L.PDFArray) { for (var pi = 0; pi < parms.size(); pi++) if (parms.lookup(pi) instanceof L.PDFDict) hasParms = true; } else if (parms) hasParms = true;
+      var outer = filters.slice(0, -1), last = filters[filters.length - 1];
+      var unwrappable = function (list) { return list.every(function (f) { return UNWRAP.indexOf(f) !== -1; }); };
+      var bmp = null;
+      try {
+        if (last === N("DCTDecode") && unwrappable(outer) && !(hasParms && outer.length)) {
+          var jpegBytes = outer.length ? decodeWith(obj, outer) : obj.contents;
+          bmp = await createImageBitmap(new Blob([jpegBytes], { type: "image/jpeg" }));
+        } else if (filters.length && unwrappable(filters) && !hasParms && L.decodePDFRawStream) {
+          var raw = L.decodePDFRawStream(obj).decode(); if (raw.length < w * h * comps) continue;
+          var id = new ImageData(w, h), px = id.data;
+          for (var k = 0, q = 0; k < w * h; k++, q += comps) {
+            var o = k * 4; px[o] = raw[q]; px[o + 1] = raw[q + (comps === 3 ? 1 : 0)]; px[o + 2] = raw[q + (comps === 3 ? 2 : 0)]; px[o + 3] = 255;
+          }
+          bmp = await createImageBitmap(id);
+        } else continue;
+      } catch (e) { continue; }
+      var sc = Math.min(1, lv.max / Math.max(w, h)), w2 = Math.max(1, Math.round(w * sc)), h2 = Math.max(1, Math.round(h * sc));
+      var c = document.createElement("canvas"); c.width = w2; c.height = h2;
+      var cx = c.getContext("2d"); cx.fillStyle = "#fff"; cx.fillRect(0, 0, w2, h2); cx.imageSmoothingQuality = "high"; cx.drawImage(bmp, 0, 0, w2, h2);
+      if (bmp.close) bmp.close();
+      var blob = await new Promise(function (r) { c.toBlob(r, "image/jpeg", lv.q); });
+      c.width = c.height = 0;
+      var jpg = new Uint8Array(await blob.arrayBuffer());
+      if (jpg.length >= obj.contents.length * 0.9) continue;              // not worth replacing
+      var ns = doc.context.stream(jpg, { Type: "XObject", Subtype: "Image", Width: w2, Height: h2, ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "DCTDecode" });
+      ["SMask", "Interpolate", "Intent"].forEach(function (key) { var v = d.get(N(key)); if (v) ns.dict.set(N(key), v); });
+      doc.context.assign(ref, ns); done++;
+      PN.progress(prog, bar, 5 + Math.min(85, (i / objs.length) * 85));
+    }
+    return { bytes: await doc.save({ useObjectStreams: true }), images: done };
+  }
+
+  // Scans have (almost) no text layer: default them to the page-rebuild mode
+  async function looksScanned(bytes) {
+    try {
+      var pdf = await pdfjsLib.getDocument({ data: bytes.slice(0) }).promise, chars = 0;
+      for (var p = 1; p <= Math.min(3, pdf.numPages); p++) {
+        var tc = await (await pdf.getPage(p)).getTextContent();
+        tc.items.forEach(function (it) { chars += (it.str || "").trim().length; });
+      }
+      return chars < 20;
+    } catch (e) { return false; }
+  }
 
   var fm = PN.fileManager({
     zone: document.getElementById("zone"), input: document.getElementById("input"),
@@ -156,7 +252,14 @@
     onChange: async function (files) {
       result.classList.remove("show");
       if (!files.length) { opts.classList.add("hidden"); go.disabled = true; currentBytes = null; return; }
-      try { currentBytes = await PN.readBytes(files[0]); originalSize = files[0].size; opts.classList.remove("hidden"); go.disabled = false; PN.status(statusEl, ""); }
+      try {
+        currentBytes = await PN.readBytes(files[0]); originalSize = files[0].size; opts.classList.remove("hidden"); go.disabled = false; PN.status(statusEl, "");
+        var scan = window.pdfjsLib ? await looksScanned(currentBytes) : false;
+        setMode(scan ? "raster" : "text");
+        document.getElementById("modeHint").textContent = scan
+          ? "This looks like a scanned PDF (no text layer), so Maximum is selected — it gives the smallest file."
+          : "This PDF has real text, so Keep text is selected — text stays sharp and selectable.";
+      }
       catch (e) { PN.status(statusEl, "Could not read that PDF.", true); }
     }
   });
@@ -164,9 +267,14 @@
   go.addEventListener("click", async function () {
     if (!currentBytes || !window.pdfjsLib) return;
     go.disabled = true; result.classList.remove("show");
-    var lvl = LEVELS[document.querySelector('input[name=level]:checked').value];
+    var levelName = document.querySelector('input[name=level]:checked').value, lvl = LEVELS[levelName];
+    var mode = document.querySelector('input[name=mode]:checked').value, keptText = mode === "text", imgCount = 0;
     PN.status(statusEl, "Compressing…"); PN.progress(prog, bar, 5);
     try {
+      var bytes;
+      if (keptText) {
+        var res = await shrinkImages(currentBytes, IMG_LEVELS[levelName]); bytes = res.bytes; imgCount = res.images;
+      } else {
       var pdf = await pdfjsLib.getDocument({ data: currentBytes.slice(0) }).promise;
       var out = await PDFLib.PDFDocument.create();
       var n = pdf.numPages;
@@ -187,7 +295,8 @@
         newPage.drawImage(img, { x: 0, y: 0, width: base.width, height: base.height });
         PN.progress(prog, bar, 5 + (p / n) * 88);
       }
-      var bytes = await out.save();
+      bytes = await out.save();
+      }
       PN.progress(prog, bar, 100); PN.status(statusEl, "");
       var saved = originalSize - bytes.length;
       var pct = originalSize ? Math.round((saved / originalSize) * 100) : 0;
@@ -199,7 +308,9 @@
         '<div class="result__check"><svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5"/></svg></div>' +
         '<h3>' + (positive ? "Compressed by " + pct + "%" : "This PDF is already well optimised") + '</h3>' +
         (positive
-          ? '<p>' + PN.formatBytes(originalSize) + ' → <strong>' + PN.formatBytes(bytes.length) + '</strong></p>'
+          ? '<p>' + PN.formatBytes(originalSize) + ' → <strong>' + PN.formatBytes(bytes.length) + '</strong></p>' +
+            (keptText ? '<p class="hint">Text, links and fonts kept as they were • ' + imgCount + ' image' + (imgCount === 1 ? '' : 's') + ' re-compressed</p>'
+                      : '<p class="hint">Pages rebuilt as images — run OCR PDF if you need searchable text</p>')
           : '<p>Compressing it would make it larger (' + PN.formatBytes(originalSize) + ' → ' + PN.formatBytes(bytes.length) + '), so your original file is kept as it is — text stays selectable. To make it smaller, remove pages you don’t need or split it.</p>') +
         '<button class="btn btn--accent btn--lg" id="dl">' + (positive ? "Download compressed PDF" : "Download original PDF") + '</button>');
       document.getElementById("dl").onclick = function () { PN.downloadBytes(keep, positive ? "compressed-pdfnest.pdf" : "original-pdfnest.pdf", "application/pdf"); };
