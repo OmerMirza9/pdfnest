@@ -97,10 +97,44 @@
 
   function toolUrl(slug) { return ROOT + "tools/" + slug + ".html"; }
 
+  // -- Categories ----------------------------------------------------------
+  // One source of truth for grouping: the header menu, the footer and the
+  // homepage filter all read this. Order inside a group = most used first.
+  // A tool missing from every group still appears, appended to the last one.
+  var CATS = [
+    { id: "organize", name: "Organize PDF", slugs: ["merge-pdf", "split-pdf", "organize-pdf", "remove-pdf-pages", "rotate-pdf", "crop-pdf", "page-numbers"] },
+    { id: "edit", name: "Edit & sign", slugs: ["edit-pdf", "sign-pdf", "watermark-pdf", "flatten-pdf", "pdf-metadata", "translate-pdf"] },
+    { id: "optimize", name: "Optimize & secure", slugs: ["compress-pdf", "ocr-pdf", "protect-pdf", "unlock-pdf", "grayscale-pdf"] },
+    { id: "from-pdf", name: "Convert from PDF", slugs: ["pdf-to-jpg", "pdf-to-png", "pdf-to-image", "pdf-to-text", "pdf-to-ppt", "pdf-to-html"] },
+    { id: "to-pdf", name: "Convert to PDF", slugs: ["jpg-to-pdf", "image-to-pdf", "png-to-pdf", "word-to-pdf", "excel-to-pdf", "html-to-pdf", "htm-to-pdf", "markdown-to-pdf"] },
+    { id: "files", name: "Images & files", slugs: ["compress-image", "resize-image", "convert-image", "crop-image", "rotate-image", "image-to-text", "image-to-html", "html-editor", "zip-files", "unzip-files"] }
+  ];
+  var toolBySlug = {};
+  TOOLS.forEach(function (t) { toolBySlug[t.slug] = t; });
+  (function () {
+    var placed = {};
+    CATS.forEach(function (c) {
+      c.tools = [];
+      c.slugs.forEach(function (s) { if (toolBySlug[s] && !placed[s]) { c.tools.push(toolBySlug[s]); placed[s] = true; } });
+    });
+    TOOLS.forEach(function (t) { if (!placed[t.slug]) CATS[CATS.length - 1].tools.push(t); });
+    CATS.forEach(function (c) { c.tools.forEach(function (t) { t.cat = c.id; }); });
+  })();
+  window.PDFNEST_CATS = CATS;
+  function catById(id) { for (var i = 0; i < CATS.length; i++) if (CATS[i].id === id) return CATS[i]; return null; }
+  function escHtml(s) { return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+
   // -- Header ------------------------------------------------------------
-  var dropdownItems = TOOLS.map(function (t) {
-    return '<a href="' + toolUrl(t.slug) + '"><span class="dot" style="background:' + t.color + '">' + t.tag + '</span>' + t.name + '</a>';
-  }).join("");
+  // Mega menu: four columns of grouped tools instead of one 42-item list.
+  var MEGA_COLS = [["organize", "optimize"], ["edit", "from-pdf"], ["to-pdf"], ["files"]];
+  var dropdownItems = MEGA_COLS.map(function (col) {
+    return '<div class="mega__col">' + col.map(function (id) {
+      var c = catById(id);
+      return '<div class="mega__group"><p class="mega__title">' + escHtml(c.name) + '</p>' + c.tools.map(function (t) {
+        return '<a href="' + toolUrl(t.slug) + '"><span class="dot" style="background:' + t.color + '">' + t.tag + '</span>' + escHtml(t.name) + '</a>';
+      }).join("") + '</div>';
+    }).join("") + '</div>';
+  }).join("") + '<a class="mega__all" href="' + ROOT + 'index.html#tools">Browse all ' + TOOLS.length + ' tools by category →</a>';
 
   var logo =
     '<svg class="brand__logo" viewBox="0 0 40 40" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">' +
@@ -116,8 +150,8 @@
         '<span class="brand__name">PDF<b>Nest</b></span></a>' +
       '<button class="nav__toggle" aria-label="Menu" aria-expanded="false"><span></span><span></span><span></span></button>' +
       '<ul class="nav__links">' +
-        '<li class="has-dropdown"><a href="' + ROOT + 'index.html#tools">All Tools ▾</a>' +
-          '<div class="dropdown">' + dropdownItems + '</div></li>' +
+        '<li class="has-dropdown"><a class="dropdown__trigger" href="' + ROOT + 'index.html#tools" aria-haspopup="true" aria-expanded="false">All Tools ▾</a>' +
+          '<div class="dropdown mega">' + dropdownItems + '</div></li>' +
         '<li><a href="' + toolUrl("merge-pdf") + '">Merge</a></li>' +
         '<li><a href="' + toolUrl("split-pdf") + '">Split</a></li>' +
         '<li><a href="' + toolUrl("compress-pdf") + '">Compress</a></li>' +
@@ -127,9 +161,17 @@
     '</nav></div></header>';
 
   // -- Footer ------------------------------------------------------------
-  var colA = TOOLS.slice(0, 8), colB = TOOLS.slice(8);
-  function footCol(list) {
-    return list.map(function (t) { return '<li><a href="' + toolUrl(t.slug) + '">' + t.name + '</a></li>'; }).join("");
+  // Footer: three short, balanced columns of the most-used tools plus a link
+  // to the full categorised list, instead of one 34-item column.
+  var FOOT_COLS = [
+    ["PDF tools", ["merge-pdf", "split-pdf", "compress-pdf", "edit-pdf", "sign-pdf", "organize-pdf", "protect-pdf"]],
+    ["Convert", ["pdf-to-jpg", "jpg-to-pdf", "word-to-pdf", "excel-to-pdf", "pdf-to-ppt", "pdf-to-text", "html-to-pdf"]],
+    ["Images & files", ["compress-image", "resize-image", "convert-image", "image-to-text", "crop-image", "zip-files"]]
+  ];
+  function footCol(slugs) {
+    return slugs.filter(function (s) { return toolBySlug[s]; }).map(function (s) {
+      return '<li><a href="' + toolUrl(s) + '">' + escHtml(toolBySlug[s].name) + '</a></li>';
+    }).join("");
   }
 
   var footer =
@@ -139,8 +181,11 @@
           '<a class="brand" href="' + ROOT + 'index.html">' + logo + '<span class="brand__name">PDF<b>Nest</b></span></a>' +
           '<p>Free online PDF tools that work right in your browser. Your files never leave your device — 100% private and secure.</p>' +
         '</div>' +
-        '<div><h4>Tools</h4><ul>' + footCol(colA) + '</ul></div>' +
-        '<div><h4>More tools</h4><ul>' + footCol(colB) + '</ul></div>' +
+        FOOT_COLS.map(function (c, i) {
+          return '<div><h4>' + escHtml(c[0]) + '</h4><ul>' + footCol(c[1]) +
+            (i === FOOT_COLS.length - 1 ? '<li><a class="footer-all" href="' + ROOT + 'index.html#tools">All ' + TOOLS.length + ' tools →</a></li>' : '') +
+            '</ul></div>';
+        }).join("") +
         '<div><h4>Company</h4><ul>' +
           '<li><a href="' + ROOT + 'blog/">Blog</a></li>' +
           '<li><a href="' + ROOT + 'about.html">About</a></li>' +
@@ -274,9 +319,60 @@
         toggle.setAttribute("aria-expanded", open ? "true" : "false");
       });
     }
+    // On phones the tool menu is a collapsible section rather than a 42-link wall.
+    var trig = document.querySelector(".dropdown__trigger"), dd = trig && trig.parentNode;
+    if (trig && dd) {
+      trig.addEventListener("click", function (e) {
+        if (!toggle || toggle.offsetParent === null) return;   // desktop: normal link to the homepage grid
+        e.preventDefault();
+        var open = dd.classList.toggle("open");
+        trig.setAttribute("aria-expanded", open ? "true" : "false");
+      });
+      document.addEventListener("keydown", function (e) {
+        if (e.key === "Escape" && dd.contains(document.activeElement)) { document.activeElement.blur(); }
+      });
+    }
 
     enrichToolPage();
+    initToolFilter();
     initMotion();
+  }
+
+  // -- Homepage tool finder: category chips + search over the static cards --
+  function initToolFilter() {
+    var input = document.getElementById("toolSearch");
+    if (!input) return;
+    var chips = Array.prototype.slice.call(document.querySelectorAll(".tool-chips .chip"));
+    var groups = Array.prototype.slice.call(document.querySelectorAll(".tool-group"));
+    var empty = document.getElementById("toolEmpty"), active = "all";
+    groups.forEach(function (g) {
+      Array.prototype.forEach.call(g.querySelectorAll(".tool-card"), function (c) {
+        c.setAttribute("data-text", (c.textContent + " " + (c.getAttribute("href") || "").replace(/[-/.]/g, " ")).toLowerCase());
+      });
+    });
+    function apply() {
+      var words = input.value.toLowerCase().trim().split(/\s+/).filter(Boolean), shown = 0;
+      groups.forEach(function (g) {
+        var inCat = active === "all" || g.getAttribute("data-cat") === active, n = 0;
+        Array.prototype.forEach.call(g.querySelectorAll(".tool-card"), function (c) {
+          var t = c.getAttribute("data-text"), ok = inCat && words.every(function (w) { return t.indexOf(w) !== -1; });
+          c.hidden = !ok; if (ok) { n++; c.classList.add("in"); }
+        });
+        g.hidden = n === 0; shown += n;
+      });
+      if (empty) { empty.hidden = shown > 0; var q = empty.querySelector("q"); if (q) q.textContent = input.value.trim(); }
+    }
+    chips.forEach(function (ch) {
+      ch.addEventListener("click", function () {
+        active = ch.getAttribute("data-cat");
+        chips.forEach(function (x) { var on = x === ch; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false"); });
+        apply();
+      });
+    });
+    input.addEventListener("input", function () {
+      if (input.value.trim() && active !== "all") { active = "all"; chips.forEach(function (x) { var on = x.getAttribute("data-cat") === "all"; x.classList.toggle("active", on); x.setAttribute("aria-pressed", on ? "true" : "false"); }); }
+      apply();
+    });
   }
 
   if (document.readyState === "loading") {

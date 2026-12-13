@@ -475,3 +475,55 @@ html.pn-motion .faq details[open] > p { animation: pn-rise .3s ease backwards; }
   html.pn-motion .hero > .container > *,
   html.pn-motion .tool-hero > .container > * { animation: none !important; }
 }
+
+/* ---- Navigation, footer and tool finder (2026-12) ------------------------- */
+[hidden] { display: none !important; }
+
+/* Mega menu: four grouped columns instead of one long list */
+.mega__group + .mega__group { margin-top: 14px; }
+.mega__title { margin: 0 0 6px; padding: 0 8px; font-size: .72rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.dropdown.mega a { padding: 6px 8px; gap: 9px; font-size: .86rem; }
+.dropdown.mega .dot { width: 22px; height: 22px; border-radius: 6px; font-size: 9px; letter-spacing: -.02em; }
+.dropdown.mega a.mega__all { grid-column: 1 / -1; justify-content: center; margin-top: 8px; padding-top: 12px; border-top: 1px solid var(--line); border-radius: 0; color: var(--brand); }
+@media (min-width: 761px) {
+  .nav { position: relative; }
+  .has-dropdown { position: static; }
+  .dropdown.mega {
+    top: 100%; left: auto; right: 0; transform: translateY(6px);
+    width: min(940px, calc(100vw - 32px)); grid-template-columns: repeat(4, 1fr); gap: 4px 18px; padding: 18px 20px 14px;
+  }
+  .dropdown.mega::before { content: ""; position: absolute; left: 0; right: 0; top: -24px; height: 24px; } /* hover bridge */
+  .has-dropdown:hover .dropdown.mega, .has-dropdown:focus-within .dropdown.mega { opacity: 1; visibility: visible; transform: translateY(0); }
+}
+@media (max-width: 760px) {
+  .nav__links { max-height: calc(100vh - 66px); overflow-y: auto; }
+  .has-dropdown .dropdown.mega { display: none; grid-template-columns: 1fr; padding: 0 0 8px 6px; }
+  .has-dropdown.open .dropdown.mega { display: grid; }
+  .dropdown.mega .mega__group { display: grid; grid-template-columns: 1fr 1fr; }
+  .dropdown.mega .mega__title { grid-column: 1 / -1; padding-top: 6px; }
+  .dropdown.mega a { padding: 10px 8px; }
+}
+
+/* Footer: balanced short columns */
+.footer-grid { grid-template-columns: 1.7fr 1fr 1fr 1fr 1fr; gap: 28px; }
+.site-footer a.footer-all { color: #b3a8ff; font-weight: 700; }
+.site-footer a.footer-all:hover { color: #fff; }
+@media (max-width: 920px) { .footer-grid { grid-template-columns: repeat(4, 1fr); } .footer-about { grid-column: 1 / -1; } .footer-about p { max-width: 520px; } }
+@media (max-width: 600px) { .footer-grid { grid-template-columns: 1fr 1fr; } }
+
+/* Homepage tool finder */
+.tool-filter { max-width: 880px; margin: 26px auto 6px; display: flex; flex-direction: column; align-items: center; gap: 14px; }
+.tool-search { position: relative; width: 100%; max-width: 520px; }
+.tool-search input { width: 100%; padding: 13px 18px 13px 46px; border: 1px solid var(--line); border-radius: 999px; font: inherit; font-size: 1rem; background: #fff; color: var(--ink); box-shadow: var(--shadow); }
+.tool-search input:focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(108,92,231,.15); }
+.tool-search svg { position: absolute; left: 17px; top: 50%; transform: translateY(-50%); width: 18px; height: 18px; color: var(--muted); pointer-events: none; }
+.tool-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.chip { border: 1px solid var(--line); background: #fff; color: var(--body); padding: 7px 14px; border-radius: 999px; font: inherit; font-weight: 600; font-size: .88rem; cursor: pointer; transition: .15s; }
+.chip span { color: var(--muted); font-weight: 500; margin-left: 3px; }
+.chip:hover { border-color: var(--brand); color: var(--brand); }
+.chip.active { background: var(--brand); border-color: var(--brand); color: #fff; }
+.chip.active span { color: rgba(255,255,255,.82); }
+.tool-group { margin-top: 34px; }
+.tool-group__title { font-size: 1.15rem; margin: 0 0 14px; display: flex; align-items: baseline; gap: 10px; }
+.tool-group__title small { color: var(--muted); font-weight: 500; font-size: .85rem; }
+.tool-empty { text-align: center; color: var(--muted); margin-top: 30px; }
