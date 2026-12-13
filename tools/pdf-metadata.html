@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261118">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261213">
 <script type="application/ld+json">
 {"@context":"https://schema.org","@type":"SoftwareApplication","name":"PDFNest PDF Metadata Editor","applicationCategory":"UtilitiesApplication","operatingSystem":"Any (web browser)","url":"https://getpdfnest.com/tools/pdf-metadata.html","offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"featureList":["View PDF properties","Edit title, author, subject and keywords","Remove all metadata including XMP","No upload — runs in your browser"]}
 </script>
@@ -132,14 +132,23 @@
       <a href="split-pdf.html"><span class="dot" style="background:var(--c-split)">S</span>Split PDF</a>
       <a href="edit-pdf.html"><span class="dot" style="background:var(--c-water)">EP</span>Edit PDF</a>
     </div>
-  </div>
+    <!-- tool-guides -->
+    <div class="center" style="margin-top:44px"><h2>Guides for this tool</h2></div>
+    <div class="related tool-guides" style="margin-top:24px">
+      <a href="/blog/remove-metadata-from-pdf/"><span class="dot" style="background:var(--c-meta)">G</span>How to Remove Metadata From a PDF Before Sharing It</a>
+      <a href="/blog/delete-pages-from-pdf/"><span class="dot" style="background:var(--c-meta)">G</span>How to Delete Pages From a PDF (Free, Online)</a>
+      <a href="/blog/password-protect-a-pdf/"><span class="dot" style="background:var(--c-meta)">G</span>How to Password Protect a PDF for Free</a>
+      <a href="/blog/watermark-a-pdf/"><span class="dot" style="background:var(--c-meta)">G</span>How to Watermark a PDF for Free</a>
+    </div>
+    <!-- /tool-guides -->
+          </div>
 </section>
 
 <div id="site-footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
 <script src="../assets/js/pdf-tools.js?v=20260712"></script>
-<script src="../assets/js/site.js?v=20261118"></script>
+<script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
   var go = document.getElementById("go"), statusEl = document.getElementById("status"),

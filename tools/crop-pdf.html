@@ -17,7 +17,7 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
 <link rel="preconnect" href="https://cdnjs.cloudflare.com">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261118">
+<link rel="stylesheet" href="../assets/css/style.css?v=20261213">
 <style>
 .crop-preview { position:relative; display:inline-block; margin:6px auto 0; border:1px solid var(--line); background:#fff; line-height:0; }
 .crop-preview canvas { display:block; max-width:100%; height:auto; }
@@ -142,7 +142,14 @@
       <a href="compress-pdf.html"><span class="dot" style="background:var(--c-compress)">C</span>Compress PDF</a>
       <a href="crop-image.html"><span class="dot" style="background:var(--c-imgcrop)">CR</span>Crop Image</a>
     </div>
-  </div>
+    <!-- tool-guides -->
+    <div class="center" style="margin-top:44px"><h2>Guides for this tool</h2></div>
+    <div class="related tool-guides" style="margin-top:24px">
+      <a href="/blog/how-to-crop-a-pdf/"><span class="dot" style="background:var(--c-crop)">G</span>How to Crop a PDF and Trim Its Margins</a>
+      <a href="/blog/how-to-rotate-a-pdf/"><span class="dot" style="background:var(--c-crop)">G</span>How to Rotate a PDF and Save It Permanently (Free)</a>
+    </div>
+    <!-- /tool-guides -->
+          </div>
 </section>
 
 <div id="site-footer"></div>
@@ -150,7 +157,7 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
 <script src="../assets/js/pdf-tools.js?v=20260712"></script>
-<script src="../assets/js/site.js?v=20261118"></script>
+<script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
   if (window.pdfjsLib) pdfjsLib.GlobalWorkerOptions.workerSrc = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
