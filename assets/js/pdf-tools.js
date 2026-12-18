@@ -403,5 +403,55 @@
     }
   };
 
+
+  // ---- photo orientation -------------------------------------------------------
+  // Phone cameras store a portrait photo sideways and add an EXIF "Orientation"
+  // flag telling viewers how to turn it. A JPEG placed in a PDF byte-for-byte
+  // (which keeps full quality) loses that flag, so we read it and turn the image
+  // on the page instead. Returns 1 (upright) to 8.
+  PN.jpegOrientation = function (b) {
+    try {
+      if (!b || b[0] !== 0xFF || b[1] !== 0xD8) return 1;
+      var i = 2, n = b.length;
+      while (i + 4 < n) {
+        if (b[i] !== 0xFF) return 1;
+        while (b[i + 1] === 0xFF && i + 4 < n) i++;                     // fill bytes
+        var m = b[i + 1], len = (b[i + 2] << 8) | b[i + 3];
+        if (m === 0xDA || m === 0xD9) return 1;                         // picture data: no EXIF before it
+        if (m === 0xE1 && b[i + 4] === 0x45 && b[i + 5] === 0x78 && b[i + 6] === 0x69 && b[i + 7] === 0x66) {
+          var t = i + 10, le = b[t] === 0x49;
+          var u16 = function (o) { return le ? (b[o] | (b[o + 1] << 8)) : ((b[o] << 8) | b[o + 1]); };
+          var u32 = function (o) { return (le ? (b[o] | (b[o + 1] << 8) | (b[o + 2] << 16) | (b[o + 3] << 24)) : ((b[o] << 24) | (b[o + 1] << 16) | (b[o + 2] << 8) | b[o + 3])) >>> 0; };
+          if (u16(t + 2) !== 42) return 1;
+          var ifd = t + u32(t + 4), count = u16(ifd);
+          for (var k = 0; k < count; k++) {
+            var e = ifd + 2 + k * 12; if (e + 12 > n) break;
+            if (u16(e) === 0x0112) { var v = u16(e + 8); return v >= 1 && v <= 8 ? v : 1; }
+          }
+          return 1;
+        }
+        i += 2 + len;
+      }
+    } catch (err) {}
+    return 1;
+  };
+
+  // Size an embedded image will be shown at, after its orientation is applied.
+  PN.orientedSize = function (embedded, orientation) {
+    var turned = orientation === 6 || orientation === 8;
+    return { width: turned ? embedded.height : embedded.width, height: turned ? embedded.width : embedded.height };
+  };
+
+  // Draw an embedded image so it fills the box (x, y, w, h) upright. Handles the
+  // three rotations cameras use (3, 6, 8); mirrored orientations are converted
+  // before embedding by the caller.
+  PN.drawOriented = function (page, embedded, x, y, w, h, orientation) {
+    var deg = window.PDFLib.degrees;
+    if (orientation === 6) page.drawImage(embedded, { x: x, y: y + h, width: h, height: w, rotate: deg(-90) });
+    else if (orientation === 8) page.drawImage(embedded, { x: x + w, y: y, width: h, height: w, rotate: deg(90) });
+    else if (orientation === 3) page.drawImage(embedded, { x: x + w, y: y + h, width: w, height: h, rotate: deg(180) });
+    else page.drawImage(embedded, { x: x, y: y, width: w, height: h });
+  };
+
   window.PN = PN;
 })();

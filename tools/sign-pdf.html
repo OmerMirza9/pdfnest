@@ -199,14 +199,14 @@
       <a href="/blog/how-to-fill-out-a-pdf-form/"><span class="dot" style="background:var(--c-sign)">G</span>How to Fill Out a PDF Form Without Printing It</a>
     </div>
     <!-- /tool-guides -->
-          </div>
+                  </div>
 </section>
 
 <div id="site-footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
-<script src="../assets/js/pdf-tools.js?v=20261213"></script>
+<script src="../assets/js/pdf-tools.js?v=20261218"></script>
 <script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
@@ -429,9 +429,10 @@
         if (!img) {
           var bytes = dataUrlToBytes(p.dataURL);
           img = p.type === "jpg" ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
+          img.pnOrientation = p.type === "jpg" ? PN.jpegOrientation(bytes) : 1;   // a photographed signature may be stored sideways
           cache[p.dataURL] = img;
         }
-        page.drawImage(img, { x: box.x, y: box.y, width: box.width, height: box.height });
+        PN.drawOriented(page, img, box.x, box.y, box.width, box.height, img.pnOrientation);
         PN.progress(prog, bar, 10 + ((i + 1) / placements.length) * 80);
       }
       var out = await doc.save();

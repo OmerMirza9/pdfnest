@@ -145,14 +145,14 @@
       <a href="/blog/sign-pdf-on-phone/"><span class="dot" style="background:var(--c-water)">G</span>How to Sign a PDF on iPhone or Android</a>
     </div>
     <!-- /tool-guides -->
-          </div>
+                  </div>
 </section>
 
 <div id="site-footer"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
-<script src="../assets/js/pdf-tools.js?v=20261213"></script>
+<script src="../assets/js/pdf-tools.js?v=20261218"></script>
 <script src="../assets/js/site.js?v=20261213"></script>
 <script>
 (function () {
@@ -282,7 +282,7 @@
             page.drawRectangle({x:a.x/scale, y:H-(a.y+a.h)/scale, width:a.w/scale, height:a.h/scale, color:rgb(c.r,c.g,c.b), opacity:0.35});
           } else if(a.type==="image"&&a.bytes){
             var emb = a.isPng ? await doc.embedPng(a.bytes) : await doc.embedJpg(a.bytes);
-            page.drawImage(emb,{x:a.x/scale, y:H-(a.y+a.h)/scale, width:a.w/scale, height:a.h/scale});
+            PN.drawOriented(page, emb, a.x/scale, H-(a.y+a.h)/scale, a.w/scale, a.h/scale, a.isPng ? 1 : PN.jpegOrientation(a.bytes));   // phone photos carry a rotation flag
           }
         }
         PN.progress(prog,bar,15+((ki+1)/keys.length)*80);
