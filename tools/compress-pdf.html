@@ -129,7 +129,7 @@
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf-lib/1.17.1/pdf-lib.min.js" defer></script>
-<script src="../assets/js/pdf-tools.js?v=20270101"></script>
+<script src="../assets/js/pdf-tools.js?v=20270102"></script>
 <script src="../assets/js/site.js?v=20270102"></script>
 <script>
 (function () {
@@ -222,7 +222,7 @@
       var jpg = new Uint8Array(await blob.arrayBuffer());
       if (jpg.length >= obj.contents.length * 0.9) continue;              // not worth replacing
       var ns = doc.context.stream(jpg, { Type: "XObject", Subtype: "Image", Width: w2, Height: h2, ColorSpace: "DeviceRGB", BitsPerComponent: 8, Filter: "DCTDecode" });
-      ["SMask", "Interpolate", "Intent"].forEach(function (key) { var v = d.get(N(key)); if (v) ns.dict.set(N(key), v); });
+      ["SMask", "Mask", "Interpolate", "Intent"].forEach(function (key) { var v = d.get(N(key)); if (v) ns.dict.set(N(key), v); });
       doc.context.assign(ref, ns); done++;
       PN.progress(prog, bar, 5 + Math.min(85, (i / objs.length) * 85));
     }

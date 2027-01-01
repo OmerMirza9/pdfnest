@@ -248,6 +248,8 @@
       for (var i = 0; i < n; i++) head += String.fromCharCode(b[i]);
       var m = /<meta[^>]+charset\s*=\s*["']?\s*([a-z0-9_:.\-]+)/i.exec(head);
       if (m) enc = m[1].toLowerCase();
+      // a tag that could be read as plain bytes cannot be inside a UTF-16 file, whatever it says
+      if (/^(utf-16|unicode|ucs-2|csunicode|iso-10646-ucs-2)/.test(enc)) enc = "";
     }
     if (enc && enc !== "utf-8" && enc !== "utf8") {
       try { return { text: new TextDecoder(enc).decode(b), encoding: enc }; } catch (e) { /* unknown label */ }
