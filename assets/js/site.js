@@ -15,7 +15,7 @@
   // page automatically. Leave blank to disable. See SETUP-MONETIZATION.md.
   // ---------------------------------------------------------------------
   var CONFIG = {
-    ADSENSE_PUB_ID: "ca-pub-4015370906333",  // from Google AdSense (VERIFY exact digits against AdSense)
+    ADSENSE_PUB_ID: "",                 // ads are switched off (2027-01-01). To turn them on, put the full "ca-pub-" + 16 digit AdSense ID here
     GA4_ID: "",                         // from Google Analytics, e.g. "G-XXXXXXXXXX"
     GADS_ID: "AW-16669053935"           // from Google Ads, e.g. "AW-XXXXXXXXXX"
   };
@@ -47,9 +47,9 @@
     }
   }
 
-  // The ad and tag scripts weigh about 400 KB and keep a slow phone busy for
-  // seconds, so they wait until the page has finished loading and the browser is
-  // idle. The page itself (about 25 KB) is usable long before they arrive.
+  // Third-party tag scripts are heavy (gtag alone is about 170 KB) and keep a slow
+  // phone busy, so they wait until the page has finished loading and the browser
+  // is idle. The page itself (about 25 KB) is usable long before they arrive.
   function scheduleThirdParty() {
     var done = false;
     function go() { if (done) return; done = true; injectThirdParty(); }
