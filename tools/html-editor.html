@@ -15,7 +15,7 @@
 <link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <link rel="manifest" href="/site.webmanifest">
-<link rel="stylesheet" href="../assets/css/style.css?v=20261213">
+<link rel="stylesheet" href="../assets/css/style.css?v=20270101">
 </head>
 <body>
 <noscript><div class="noscript-warn">This tool runs in your browser and needs JavaScript enabled.</div></noscript>
@@ -115,8 +115,8 @@
 
 <div id="site-footer"></div>
 
-<script src="../assets/js/pdf-tools.js?v=20261218"></script>
-<script src="../assets/js/site.js?v=20261213"></script>
+<script src="../assets/js/pdf-tools.js?v=20270101"></script>
+<script src="../assets/js/site.js?v=20270101"></script>
 <script>
 (function () {
   var code=document.getElementById("code"), preview=document.getElementById("preview"),
@@ -130,8 +130,8 @@
   document.getElementById("clear").addEventListener("click", function(){ code.value=""; render(); });
   document.getElementById("upload").addEventListener("click", function(){ fileInput.click(); });
   fileInput.addEventListener("change", function(){
-    if(!fileInput.files.length) return; var fr=new FileReader();
-    fr.onload=function(){ code.value=fr.result; render(); }; fr.readAsText(fileInput.files[0]); fileInput.value="";
+    if(!fileInput.files.length) return; var picked=fileInput.files[0]; fileInput.value="";
+    PN.readTextFile(picked).then(function(r){ code.value=r.text; render(); });
   });
   code.value=SAMPLE; render();
 

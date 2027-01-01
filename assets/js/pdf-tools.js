@@ -232,6 +232,38 @@
   // multi-MB documents, unlike document.write) and wait until layout, images
   // and fonts are ready. Resolves {win, cleanup} — cleanup removes the iframe
   // and revokes the URL.
+  // ---- reading text files ------------------------------------------------------
+  // Old .htm files (Word's "Save as Web Page", legacy report exports) are often
+  // saved as Windows-1252 or another pre-Unicode encoding. Read as UTF-8, their
+  // curly quotes, dashes and accented letters turn into "\uFFFD" marks. So: honour
+  // a byte-order mark, then the charset the file declares, then UTF-8, and fall
+  // back to Windows-1252 when the bytes are not valid UTF-8.
+  PN.decodeTextBytes = function (buf) {
+    var b = buf instanceof Uint8Array ? buf : new Uint8Array(buf), enc = "";
+    if (b[0] === 0xEF && b[1] === 0xBB && b[2] === 0xBF) enc = "utf-8";
+    else if (b[0] === 0xFF && b[1] === 0xFE) enc = "utf-16le";
+    else if (b[0] === 0xFE && b[1] === 0xFF) enc = "utf-16be";
+    if (!enc) {
+      var head = "", n = Math.min(b.length, 4096);
+      for (var i = 0; i < n; i++) head += String.fromCharCode(b[i]);
+      var m = /<meta[^>]+charset\s*=\s*["']?\s*([a-z0-9_:.\-]+)/i.exec(head);
+      if (m) enc = m[1].toLowerCase();
+    }
+    if (enc && enc !== "utf-8" && enc !== "utf8") {
+      try { return { text: new TextDecoder(enc).decode(b), encoding: enc }; } catch (e) { /* unknown label */ }
+    }
+    try { return { text: new TextDecoder("utf-8", { fatal: true }).decode(b), encoding: "utf-8" }; }
+    catch (e) { return { text: new TextDecoder("windows-1252").decode(b), encoding: "windows-1252" }; }
+  };
+  PN.readTextFile = function (file) {
+    return new Promise(function (resolve, reject) {
+      var fr = new FileReader();
+      fr.onload = function () { resolve(PN.decodeTextBytes(fr.result)); };
+      fr.onerror = function () { reject(fr.error || new Error("Could not read the file")); };
+      fr.readAsArrayBuffer(file);
+    });
+  };
+
   PN.prepareHtmlFrame = function (html, opts) {
     opts = opts || {};
     var marginMm = (opts.margin != null ? opts.margin : 12);
@@ -247,7 +279,7 @@
     } else {
       fullDoc = "<!DOCTYPE html><html><head><meta charset='utf-8'>" + pageCss + "</head><body>" + html + "</body></html>";
     }
-    var url = URL.createObjectURL(new Blob([fullDoc], { type: "text/html" }));
+    var url = URL.createObjectURL(new Blob([fullDoc], { type: "text/html;charset=utf-8" }));
     var iframe = document.createElement("iframe");
     iframe.style.cssText = "position:fixed;left:-10000px;top:0;width:820px;height:1160px;border:0;";
     var cleaned = false;

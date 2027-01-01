@@ -1,0 +1,4 @@
+# GitHub Pages builds this repository with Jekyll.
+# Repository notes stay out of the published website.
+exclude:
+  - README.md

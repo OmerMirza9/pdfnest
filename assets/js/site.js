@@ -47,6 +47,21 @@
     }
   }
 
+  // The ad and tag scripts weigh about 400 KB and keep a slow phone busy for
+  // seconds, so they wait until the page has finished loading and the browser is
+  // idle. The page itself (about 25 KB) is usable long before they arrive.
+  function scheduleThirdParty() {
+    var done = false;
+    function go() { if (done) return; done = true; injectThirdParty(); }
+    function whenIdle() {
+      if ("requestIdleCallback" in window) window.requestIdleCallback(go, { timeout: 3000 });
+      else setTimeout(go, 1000);
+    }
+    function afterLoad() { setTimeout(whenIdle, 3000); }
+    if (document.readyState === "complete") afterLoad();
+    else window.addEventListener("load", afterLoad);
+  }
+
   // -- Tool registry (shared everywhere) ---------------------------------
   var TOOLS = [
     { slug: "merge-pdf",     name: "Merge PDF",     color: "var(--c-merge)",    short: "Combine PDFs into one", tag: "M" },
@@ -305,7 +320,7 @@
 
   // -- Inject ------------------------------------------------------------
   function inject() {
-    injectThirdParty();
+    scheduleThirdParty();
     var h = document.getElementById("site-header");
     var f = document.getElementById("site-footer");
     if (h) h.outerHTML = header; else document.body.insertAdjacentHTML("afterbegin", header);

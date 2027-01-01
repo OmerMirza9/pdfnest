@@ -119,6 +119,8 @@ img { max-width: 100%; display: block; }
   background: rgba(255,255,255,.92); backdrop-filter: saturate(180%) blur(10px);
   border-bottom: 1px solid var(--line);
 }
+/* site.js swaps this placeholder for the header: hold its height so nothing below jumps */
+#site-header { min-height: 67px; }
 .nav { display: flex; align-items: center; justify-content: space-between; height: 66px; }
 .brand { display: flex; align-items: center; gap: .55rem; font-weight: 800; font-size: 1.3rem; color: var(--ink); }
 .brand:hover { text-decoration: none; }
